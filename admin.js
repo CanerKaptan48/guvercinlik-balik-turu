@@ -1153,19 +1153,31 @@
             <h3>🔐 Yönetici Şifresini Güncelle</h3>
           </div>
           <div class="admin-grid">
-            <div class="admin-field">
+            <div class="admin-field full">
               <label>Aktif Yönetici Hesabı</label>
               <input type="email" class="admin-input" value="${escapeHtml(currentUserEmail)}" disabled />
             </div>
             <div class="admin-field">
-              <label>Yeni Şifre (Değiştirmek istemiyorsanız boş bırakın)</label>
-              <input type="password" class="admin-input" id="fNewPassword" placeholder="En az 6 karakter" />
+              <label for="fNewPassword">Yeni Güçlü Şifre (Değiştirmek istemiyorsanız boş bırakın)</label>
+              <div class="password-wrap">
+                <input type="password" class="admin-input" id="fNewPassword" placeholder="En az 8 karakter, harf + rakam + sembol" />
+                <button type="button" class="password-eye" id="toggleNewPw" aria-label="Şifreyi Göster veya Gizle">👁</button>
+              </div>
+              <small id="pwStrengthText" style="color:var(--ink-soft);font-size:0.78rem;"></small>
             </div>
-          </div>
-          <div style="margin-top:1.15rem;display:flex;justify-content:flex-end;">
-            <button type="submit" class="admin-btn admin-btn-primary" style="padding:0.74rem 1.5rem;">
-              Tüm Değişiklikleri Kaydet
-            </button>
+            <div class="admin-field">
+              <label for="fNewPasswordConfirm">Yeni Şifre (Tekrar)</label>
+              <div class="password-wrap">
+                <input type="password" class="admin-input" id="fNewPasswordConfirm" placeholder="Yeni şifreyi tekrar yazın" />
+                <button type="button" class="password-eye" id="toggleNewPwConfirm" aria-label="Şifre Tekrarını Göster veya Gizle">👁</button>
+              </div>
+            </div>
+            <div class="admin-field full" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;">
+              <button type="button" class="admin-btn" id="genStrongPwBtn">🎲 Rastgele Güçlü Şifre Öner</button>
+              <button type="submit" class="admin-btn admin-btn-primary" style="padding:0.74rem 1.5rem;">
+                Tüm Değişiklikleri Kaydet
+              </button>
+            </div>
           </div>
         </div>
       </form>
@@ -1205,6 +1217,80 @@
       }
     });
 
+    const newPwEl = qs("#fNewPassword");
+    const newPwConfirmEl = qs("#fNewPasswordConfirm");
+    const strengthEl = qs("#pwStrengthText");
+
+    function evalPasswordStrength(pw) {
+      if (!pw) return { ok: true, text: "", color: "var(--ink-soft)" };
+      let score = 0;
+      if (pw.length >= 8) score++;
+      if (pw.length >= 12) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/\d/.test(pw)) score++;
+      if (/[^A-Za-z0-9]/.test(pw)) score++;
+      if (pw.length < 8 || score < 3) {
+        return {
+          ok: false,
+          text: "Zayıf — en az 8 karakter, büyük/küçük harf ve rakam/sembol kullanın.",
+          color: "#b91c1c"
+        };
+      }
+      if (score >= 4) {
+        return { ok: true, text: "Güçlü şifre ✓", color: "#15803d" };
+      }
+      return { ok: true, text: "Orta düzey şifre (sembol eklerseniz daha güvenli olur).", color: "#b45309" };
+    }
+
+    newPwEl?.addEventListener("input", () => {
+      const res = evalPasswordStrength(newPwEl.value);
+      if (strengthEl) {
+        strengthEl.textContent = res.text;
+        strengthEl.style.color = res.color;
+      }
+    });
+
+    qs("#toggleNewPw")?.addEventListener("click", () => {
+      if (newPwEl) newPwEl.type = newPwEl.type === "password" ? "text" : "password";
+    });
+    qs("#toggleNewPwConfirm")?.addEventListener("click", () => {
+      if (newPwConfirmEl) newPwConfirmEl.type = newPwConfirmEl.type === "password" ? "text" : "password";
+    });
+
+    qs("#genStrongPwBtn")?.addEventListener("click", () => {
+      const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const lower = "abcdefghijkmnopqrstuvwxyz";
+      const digits = "23456789";
+      const symbols = "!@#$%*_-";
+      const all = upper + lower + digits + symbols;
+      const buf = new Uint32Array(14);
+      crypto.getRandomValues(buf);
+      const chars = [
+        upper[buf[0] % upper.length],
+        lower[buf[1] % lower.length],
+        digits[buf[2] % digits.length],
+        symbols[buf[3] % symbols.length]
+      ];
+      for (let i = 4; i < 14; i++) {
+        chars.push(all[buf[i] % all.length]);
+      }
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = buf[i] % (i + 1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+      }
+      const generated = chars.join("");
+      if (newPwEl) {
+        newPwEl.value = generated;
+        newPwEl.type = "text";
+        newPwEl.dispatchEvent(new Event("input"));
+      }
+      if (newPwConfirmEl) {
+        newPwConfirmEl.value = generated;
+        newPwConfirmEl.type = "text";
+      }
+      showToast("Güçlü şifre oluşturuldu — lütfen not edip 'Tüm Değişiklikleri Kaydet'e basın.");
+    });
+
     qs("#generalSettingsForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const current = getData();
@@ -1235,9 +1321,15 @@
       current.firma.calismaSaatleri = qs("#fSaatler")?.value.trim() || current.firma.calismaSaatleri;
 
       const newPw = qs("#fNewPassword")?.value.trim();
+      const newPwConfirm = qs("#fNewPasswordConfirm")?.value.trim();
       if (newPw) {
-        if (newPw.length < 6) {
-          showToast("Yeni şifre en az 6 karakter olmalıdır.", true);
+        const check = evalPasswordStrength(newPw);
+        if (!check.ok) {
+          showToast("Lütfen daha güçlü bir şifre girin (en az 8 karakter, büyük/küçük harf ve rakam).", true);
+          return;
+        }
+        if (newPw !== newPwConfirm) {
+          showToast("Girdiğiniz iki şifre birbiriyle eşleşmiyor.", true);
           return;
         }
         const sb = sbApi?.getClient();
@@ -1250,7 +1342,10 @@
 
       await commitData(current, newPw ? "Bilgiler ve yeni şifre kaydedildi ✓" : "Genel bilgiler kaydedildi ✓");
       const pwEl = qs("#fNewPassword");
+      const pwConfEl = qs("#fNewPasswordConfirm");
       if (pwEl) pwEl.value = "";
+      if (pwConfEl) pwConfEl.value = "";
+      if (strengthEl) strengthEl.textContent = "";
     });
   }
 
