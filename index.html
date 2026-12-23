@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caner Kaptan | Güvercinlik Balık Avı &amp; Tekne Turları</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230077b6'/%3E%3Cpath d='M12 46c4 0 6-2 10-2s6 2 10 2 6-2 10-2 6 2 10 2' stroke='%23fff' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M16 38l4-12h24l4 12' stroke='%23fff' stroke-width='4' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M32 10v16m0-14l14 11H32' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="Güvercinlik Bodrum / Muğla kalkışlı Caner Kaptan balık avı ve koy tekne turları bilgilendirme sayfası."
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ========================================================================
+       ÜST NAVİGASYON ÇUBUĞU (TEK SAYFA BÖLÜM GEÇİŞLERİ)
+       ======================================================================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="#ana-sayfa" class="brand" aria-label="Ana Sayfaya Dön">
+        <span class="brand-icon">
+          <img
+            id="siteLogoImg"
+            data-config="logo-gorsel"
+            src="assets/images/logo-caner-kaptan.jpg"
+            alt="Caner Kaptan Logo"
+          />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" data-config="firma-ad">Caner Kaptan</span>
+          <span class="brand-sub" data-config="firma-alt">Güvercinlik Balık Avı &amp; Tekne Turları</span>
+        </span>
+      </a>
+
+      <nav aria-label="Ana Menü">
+        <ul class="nav-links" id="desktopNavLinks">
+          <li><a href="#ana-sayfa" class="nav-link is-active" data-nav="ana-sayfa">Ana Sayfa</a></li>
+          <li><a href="#turlarimiz" class="nav-link" data-nav="turlarimiz">Turlarımız</a></li>
+          <li><a href="#galeri" class="nav-link" data-nav="galeri">Galeri</a></li>
+          <li><a href="#iletisim" class="nav-link" data-nav="iletisim">İletişim</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          href="https://www.instagram.com/canerkaptan06/"
+          class="btn btn-sm btn-instagram"
+          data-instagram-link
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Instagram @canerkaptan06"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+          </svg>
+          <span data-config="instagram-handle">@canerkaptan06</span>
+        </a>
+
+        <a
+          href="#iletisim"
+          class="btn btn-sm btn-whatsapp"
+          data-whatsapp-link
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label="Menüyü Aç"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sağ Kenar Tek Sayfa Bölüm Noktaları -->
+  <nav class="section-dots" aria-label="Sayfa Bölümleri">
+    <a href="#ana-sayfa" class="section-dot is-active" data-nav="ana-sayfa" aria-label="Ana Sayfa">
+      <span class="section-dot-label">Ana Sayfa</span>
+    </a>
+    <a href="#turlarimiz" class="section-dot" data-nav="turlarimiz" aria-label="Turlarımız">
+      <span class="section-dot-label">Turlarımız</span>
+    </a>
+    <a href="#galeri" class="section-dot" data-nav="galeri" aria-label="Galeri">
+      <span class="section-dot-label">Galeri</span>
+    </a>
+    <a href="#iletisim" class="section-dot" data-nav="iletisim" aria-label="İletişim">
+      <span class="section-dot-label">İletişim</span>
+    </a>
+  </nav>
+
+  <!-- Mobil Çekmece Menü -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="mobile-drawer-panel" role="dialog" aria-label="Mobil Menü">
+      <div class="mobile-drawer-head">
+        <strong data-config="firma-ad">Caner Kaptan</strong>
+        <button type="button" class="drawer-close" id="drawerClose" aria-label="Menüyü Kapat">✕</button>
+      </div>
+      <div class="mobile-drawer-links">
+        <a href="#ana-sayfa" data-nav="ana-sayfa">Ana Sayfa</a>
+        <a href="#turlarimiz" data-nav="turlarimiz">Turlarımız</a>
+        <a href="#galeri" data-nav="galeri">Galeri (Foto &amp; Video)</a>
+        <a href="#iletisim" data-nav="iletisim">İletişim &amp; Konum</a>
+      </div>
+      <a
+        href="https://www.instagram.com/canerkaptan06/"
+        class="btn btn-instagram"
+        data-instagram-link
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Instagram Videoları (<span data-config="instagram-handle">@canerkaptan06</span>)
+      </a>
+      <a
+        href="#iletisim"
+        class="btn btn-whatsapp"
+        data-whatsapp-link
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        WhatsApp'tan Bilgi Al
+      </a>
+      <a href="tel:+905327335721" class="btn btn-outline" data-phone-link>
+        Hemen Ara: <span data-config="telefon">0532 733 57 21</span>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- ======================================================================
+         1. AÇILIŞ SAYFASI (ANA SAYFA)
+         ====================================================================== -->
+    <section id="ana-sayfa" data-section="ana-sayfa">
+      <div class="hero">
+        <div class="hero-bg">
+          <img
+            id="heroImage"
+            src="assets/images/hero-guvercinlik.jpg"
+            alt="Güvercinlik Bodrum Muğla koyunda demirli balık ve gezi teknesi"
+          />
+          <div class="hero-overlay"></div>
+        </div>
+
+        <div class="container hero-content">
+          <span class="hero-badge">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span id="heroBadge">Güvercinlik Bodrum / Muğla Kalkışlı</span>
+          </span>
+
+          <h1 class="hero-title" id="heroTitle">
+            Güvercinlik'in Turkuaz Sularında Unutulmaz Balık &amp; Tekne Turu
+          </h1>
+
+          <p class="hero-desc" id="heroDesc">
+            Salih Adası ve Güvercinlik Körfezi'nin en bereketli meralarında olta balıkçılığı, berrak koylarda yüzme molaları ve Caner Kaptan eşliğinde keyifli bir deniz günü sizi bekliyor.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#turlarimiz" class="btn btn-primary">
+              <span>Turlarımızı İncele</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M19 12l-7 7-7-7" />
+              </svg>
+            </a>
+            <a
+              href="#iletisim"
+              class="btn btn-whatsapp"
+              data-whatsapp-link
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>WhatsApp'tan Yazın</span>
+            </a>
+            <a href="tel:+905327335721" class="btn btn-glass" data-phone-link>
+              <span>Ara: <span data-config="telefon">0532 733 57 21</span></span>
+            </a>
+          </div>
+
+          <div class="hero-stats" id="heroStats" aria-label="Öne Çıkan Bilgiler">
+            <!-- site-verileri.js tarafından doldurulur -->
+          </div>
+        </div>
+
+        <a href="#turlarimiz" class="scroll-cue" aria-label="Aşağı kaydırarak turları inceleyin">
+          <span>Aşağı Kaydır</span>
+          <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+        </a>
+      </div>
+
+      <!-- Aşağı kaydırınca açılan ilk bilgilendirme şeridi -->
+      <div class="highlights-strip">
+        <div class="container">
+          <div class="highlights-grid">
+            <article class="highlight-card" data-reveal>
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="5" r="3" />
+                  <line x1="12" y1="22" x2="12" y2="8" />
+                  <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+                </svg>
+              </span>
+              <div>
+                <h3>Güvercinlik Merkez Kalkış</h3>
+                <p>Bodrum – Milas yolu üzerindeki Güvercinlik İskelesi'nden kolay ve zahmetsiz biniş.</p>
+              </div>
+            </article>
+
+            <article class="highlight-card" data-reveal>
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a10 10 0 1 0 10 10" />
+                  <path d="M12 12l7-7" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
+              </span>
+              <div>
+                <h3>Sonar &amp; GPS Mera Desteği</h3>
+                <p>Balık bulucu cihazlar ve bölgeyi tanıyan kaptanla verimli noktalara nokta atışı ulaşım.</p>
+              </div>
+            </article>
+
+            <article class="highlight-card" data-reveal>
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                </svg>
+              </span>
+              <div>
+                <h3>Olta &amp; Yem Seçeneği</h3>
+                <p>Kendi takımınızı getirebilir veya rezervasyonda hazır olta ve taze yem talep edebilirsiniz.</p>
+              </div>
+            </article>
+
+            <article class="highlight-card" data-reveal>
+              <span class="highlight-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <div>
+                <h3>Aile &amp; Ekip Dostu Tekne</h3>
+                <p>Geniş gölgelik alan, temiz WC, tatlı su duşu, mutfak ve tam güvenlik donanımı.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         2. TURLARIMIZ BÖLÜMÜ (AÇILIR TUR KONTEYNERLERİ, MERA REHBERİ & SSS)
+         ====================================================================== -->
+    <section class="section reveal-section" id="turlarimiz" data-section="turlarimiz">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-pill">⚓ Turlarımız &amp; Programlar</span>
+          <h2 class="section-title">Size En Uygun Deniz ve Balık Turunu Seçin</h2>
+          <p class="section-lead">
+            Aşağıdaki turların altındaki <strong>“Detayları Aç”</strong> butonuna tıklayarak rota, hedeflenen balık türleri ve tura dahil olan tüm imkanları açılır panelde inceleyebilirsiniz.
+          </p>
+        </div>
+
+        <div class="tours-grid" id="toursGrid">
+          <!-- site-verileri.js tarafından oluşturulur -->
+        </div>
+
+        <!-- Etkileşimli Güvercinlik Balık & Mera Rehberi -->
+        <div class="guide-box" data-reveal>
+          <div class="guide-head">
+            <div>
+              <span class="section-pill">🐟 Güvercinlik Mera &amp; Balık Rehberi</span>
+              <h3>Mevsime Göre Avlar ve Başlıca Koylarımız</h3>
+            </div>
+            <div class="guide-tabs" role="tablist" aria-label="Mera Rehberi Sekmeleri">
+              <button type="button" class="guide-tab is-active" data-guide-tab="yaz" role="tab" aria-selected="true">
+                İlkbahar – Yaz
+              </button>
+              <button type="button" class="guide-tab" data-guide-tab="kis" role="tab" aria-selected="false">
+                Sonbahar – Kış
+              </button>
+              <button type="button" class="guide-tab" data-guide-tab="koylar" role="tab" aria-selected="false">
+                Mera &amp; Koylar
+              </button>
+            </div>
+          </div>
+
+          <div class="guide-panels">
+            <div class="guide-panel is-active" data-guide-panel="yaz">
+              <div class="guide-cards">
+                <div class="guide-mini-card">
+                  <strong>Çipura &amp; Lidaki</strong>
+                  <p>Taşlık meralarda mamun, sülünez ve midye ile gün boyu en keyifli dip avı.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Mercan &amp; Karagöz</strong>
+                  <p>Salih Adası çevresindeki 25–45 metre derinliklerde yoğun şekilde görülür.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Kupes, İzmarit &amp; Kolyoz</strong>
+                  <p>Özellikle aile ve çocuklu misafirler için hızlı aksiyonlu, bol vuruşlu avlar.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-panel" data-guide-panel="kis">
+              <div class="guide-cards">
+                <div class="guide-mini-card">
+                  <strong>İri Çipura &amp; Fangri</strong>
+                  <p>Sonbahar ve kış sularında derin taşlarda iri trofe av şansı yükselir.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Kalamar &amp; Sübye</strong>
+                  <p>Akşam suyu ve projektör ışığında zoka ile verimli kalamar turları düzenlenir.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Levrek &amp; Sargoz</strong>
+                  <p>Serin havalarda kıyıya yakın kayalık hatlarda sürpriz büyük balık avları.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-panel" data-guide-panel="koylar">
+              <div class="guide-cards">
+                <div class="guide-mini-card">
+                  <strong>Salih Adası Açıkları</strong>
+                  <p>Bölgenin en bilinen doğal taşlık merası ve berrak yüzme noktalarından biri.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Alman Koyu &amp; İkiz Adalar</strong>
+                  <p>Rüzgara korunaklı turkuaz suyuyla yüzme ve öğle dinlenme molaları için idealdir.</p>
+                </div>
+                <div class="guide-mini-card">
+                  <strong>Güvercinlik &amp; Güllük Hattı</strong>
+                  <p>Sakin körfez yapısı sayesinde deniz tutması riski minimumda, konforlu seyir.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Açılır Bilgilendirme Konteynerleri (Merak Edilenler) -->
+        <div class="info-accordion-box" data-reveal>
+          <div class="info-accordion-head">
+            <div>
+              <span class="section-pill">ℹ️ Tur Bilgilendirme Rehberi</span>
+              <h3 style="margin-top: 0.65rem;">Sıkça Sorulan Sorular &amp; Hazırlık Bilgileri</h3>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="toggleAllFaqBtn">
+              Tüm Bilgileri Aç
+            </button>
+          </div>
+
+          <div class="faq-list" id="faqList">
+            <!-- site-verileri.js tarafından oluşturulur -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. GALERİ BÖLÜMÜ (FOTOĞRAF, VİDEO & INSTAGRAM @canerkaptan06)
+         ====================================================================== -->
+    <section class="section section-sand reveal-section" id="galeri" data-section="galeri">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-pill">📸 Fotoğraf &amp; Video Galerisi</span>
+          <h2 class="section-title">Güvercinlik Denizinden Kareler ve Videolar</h2>
+          <p class="section-lead">
+            Turlarımızdan yakalanan balıklar, koy molaları ve tekne içi görüntüler. Fotoğrafları büyütebilir, videoları doğrudan sayfa içinde oynatabilirsiniz.
+          </p>
+        </div>
+
+        <div class="gallery-filters" id="galleryFilters" role="tablist" aria-label="Galeri Medya Filtresi" data-reveal>
+          <button type="button" class="filter-btn is-active" data-filter="hepsi" role="tab" aria-selected="true">
+            Tümü
+          </button>
+          <button type="button" class="filter-btn" data-filter="foto" role="tab" aria-selected="false">
+            Fotoğraflar
+          </button>
+          <button type="button" class="filter-btn" data-filter="video" role="tab" aria-selected="false">
+            Videolar
+          </button>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid">
+          <!-- site-verileri.js tarafından oluşturulur -->
+        </div>
+
+        <!-- Instagram @canerkaptan06 Video & Paylaşım Şeridi -->
+        <div class="instagram-banner" data-reveal>
+          <div class="instagram-banner-left">
+            <span class="instagram-icon-box" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+            </span>
+            <div>
+              <span class="instagram-tag">Instagram'da Aktifiz • <strong data-config="instagram-handle">@canerkaptan06</strong></span>
+              <h3>Günlük Balık Avı Videoları &amp; Anlık Paylaşımlar</h3>
+              <p>Turlarımızda yakalanan güncel balıklar, deniz videoları ve canlı çekimler için Instagram sayfamızı ziyaret edebilirsiniz.</p>
+            </div>
+          </div>
+          <a
+            href="https://www.instagram.com/canerkaptan06/"
+            class="btn btn-instagram"
+            data-instagram-link
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Videoları Instagram'da İzle ↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. İLETİŞİM & KONUM BÖLÜMÜ
+         ====================================================================== -->
+    <section class="section reveal-section" id="iletisim" data-section="iletisim">
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <span class="section-pill">📍 İletişim &amp; Kalkış Noktası</span>
+          <h2 class="section-title">Bilgi Alın, Tarihinizi Birlikte Planlayalım</h2>
+          <p class="section-lead">
+            Tur müsaitliği, kişi sayısı ve sezonluk balık durumu hakkında doğrudan telefonla arayabilir, WhatsApp veya Instagram'dan yazabilir ya da ön bilgi formunu kullanabilirsiniz.
+          </p>
+        </div>
+
+        <div class="contact-grid">
+          <!-- Sol Kolon: İletişim Bilgileri & Güvercinlik Haritası -->
+          <div class="contact-card" data-reveal>
+            <div class="contact-list">
+              <div class="contact-item">
+                <span class="contact-icon" aria-hidden="true">📞</span>
+                <div>
+                  <small>Telefon &amp; Rezervasyon</small>
+                  <a href="tel:+905327335721" data-phone-link data-config="telefon">0532 733 57 21</a>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <span class="contact-icon" aria-hidden="true">💬</span>
+                <div>
+                  <small>WhatsApp Hızlı Hat</small>
+                  <a href="#iletisim" data-whatsapp-link target="_blank" rel="noopener noreferrer">
+                    WhatsApp üzerinden mesaj gönderin
+                  </a>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <span class="contact-icon" aria-hidden="true">📸</span>
+                <div>
+                  <small>Instagram (Videolar &amp; Avlar)</small>
+                  <a href="https://www.instagram.com/canerkaptan06/" data-instagram-link target="_blank" rel="noopener noreferrer">
+                    <span data-config="instagram-handle">@canerkaptan06</span> — Videoları Gör ↗
+                  </a>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <span class="contact-icon" aria-hidden="true">✉️</span>
+                <div>
+                  <small>E-Posta</small>
+                  <a href="mailto:canercosar@gmail.com" data-email-link data-config="eposta">
+                    canercosar@gmail.com
+                  </a>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <span class="contact-icon" aria-hidden="true">📍</span>
+                <div>
+                  <small>Kalkış Noktası &amp; Saatler</small>
+                  <strong data-config="adres">Güvercinlik Bodrum / Muğla</strong>
+                  <div style="font-size: 0.84rem; color: var(--ink-soft); margin-top: 2px;" data-config="saatler">
+                    Her Gün • 05:00 – 22:00
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="map-box" id="mapBox">
+              <div class="map-visual-backdrop" id="mapPreviewCard">
+                <div class="map-pin-badge">📍 <span data-config="adres">Güvercinlik Bodrum / Muğla</span></div>
+                <small>37.1319° K, 27.5608° D • Güvercinlik &amp; Salih Adası Kalkış Noktası</small>
+                <button type="button" class="btn btn-sm btn-primary" id="loadMapEmbedBtn">
+                  Canlı Haritayı Göster
+                </button>
+              </div>
+              <div class="map-fallback-bar">
+                <span data-config="adres">Güvercinlik Bodrum / Muğla</span>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=G%C3%BCvercinlik+Bodrum+Mu%C4%9Fla"
+                  data-map-link
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-sm btn-outline"
+                >
+                  Haritada Yol Tarifi Al ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sağ Kolon: Hızlı Bilgi & Ön Talep Formu -->
+          <div class="form-card" data-reveal>
+            <h3>Hızlı Tur Bilgi &amp; Talep Formu</h3>
+            <p class="form-sub">
+              Bilgilerinizi doldurup özet oluşturabilir veya tek tıkla doğrudan WhatsApp mesajı olarak gönderebilirsiniz.
+            </p>
+
+            <form id="contactForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="guestName">Adınız Soyadınız *</label>
+                  <input
+                    id="guestName"
+                    name="guestName"
+                    type="text"
+                    class="form-control"
+                    placeholder="Örn: Ahmet Yılmaz"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="guestPhone">Telefon Numaranız *</label>
+                  <input
+                    id="guestPhone"
+                    name="guestPhone"
+                    type="tel"
+                    class="form-control"
+                    placeholder="05XX XXX XX XX"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="tourSelect">İlgilendiğiniz Tur</label>
+                  <select id="tourSelect" name="tourSelect" class="form-control">
+                    <!-- site-verileri.js tarafından doldurulur -->
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="tourDate">Planlanan Tarih</label>
+                  <input id="tourDate" name="tourDate" type="date" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                  <label for="guestCount">Kişi Sayısı</label>
+                  <input
+                    id="guestCount"
+                    name="guestCount"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value="4"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="gearNeed">Olta / Yem Talebi</label>
+                  <select id="gearNeed" name="gearNeed" class="form-control">
+                    <option value="Olta ve yem talep ediyoruz">Olta ve yem talep ediyoruz</option>
+                    <option value="Kendi oltamızla geleceğiz">Kendi oltamızla geleceğiz</option>
+                    <option value="Sadece tekne ve koy gezisi">Sadece tekne ve koy gezisi</option>
+                  </select>
+                </div>
+
+                <div class="form-group full">
+                  <label for="guestMessage">Mesajınız veya Sorularınız</label>
+                  <textarea
+                    id="guestMessage"
+                    name="guestMessage"
+                    class="form-control"
+                    placeholder="Kalkış saati, tekne imkanları veya özel isteklerinizi yazabilirsiniz..."
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                  Bilgi Talebi Oluştur
+                </button>
+                <button type="button" class="btn btn-whatsapp" id="sendFormWhatsappBtn">
+                  WhatsApp ile Hazır Gönder
+                </button>
+              </div>
+
+              <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       ALT BİLGİ (FOOTER)
+       ======================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4 data-config="firma-ad">Caner Kaptan</h4>
+          <p style="margin: 0 0 1rem; max-width: 360px; font-size: 0.92rem;">
+            Güvercinlik Bodrum / Muğla çıkışlı olta balıkçılığı, koy gezileri ve özel tekne turları bilgilendirme sayfası.
+          </p>
+          <span class="section-pill" style="background: rgba(255,255,255,0.1); color: #9de8f7;" data-config="logo-etiket">
+            Güvercinlik Bodrum / Muğla
+          </span>
+        </div>
+
+        <div>
+          <h4>Sayfa Bölümleri</h4>
+          <ul class="footer-links">
+            <li><a href="#ana-sayfa">Ana Sayfa</a></li>
+            <li><a href="#turlarimiz">Turlarımız &amp; Rehber</a></li>
+            <li><a href="#galeri">Fotoğraf &amp; Video Galeri</a></li>
+            <li><a href="#iletisim">İletişim &amp; Konum</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Hızlı İletişim</h4>
+          <ul class="footer-links">
+            <li><a href="tel:+905327335721" data-phone-link data-config="telefon">0532 733 57 21</a></li>
+            <li><a href="mailto:canercosar@gmail.com" data-email-link data-config="eposta">canercosar@gmail.com</a></li>
+            <li>
+              <a href="https://www.instagram.com/canerkaptan06/" data-instagram-link target="_blank" rel="noopener noreferrer">
+                Instagram: <span data-config="instagram-handle">@canerkaptan06</span> ↗
+              </a>
+            </li>
+            <li data-config="saatler">Her Gün • 05:00 – 22:00</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="currentYear"></span> <span data-config="firma-ad">Caner Kaptan</span> — <span data-config="adres">Güvercinlik Bodrum / Muğla</span></span>
+        <span>Tüm hakları saklıdır.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Masaüstü Sağ Alt Yüzen Butonlar -->
+  <div class="floating-actions" aria-label="Hızlı İletişim Butonları">
+    <a
+      href="https://www.instagram.com/canerkaptan06/"
+      class="fab fab-instagram"
+      data-instagram-link
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Instagram @canerkaptan06"
+      aria-label="Instagram"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>
+    </a>
+
+    <a
+      href="#iletisim"
+      class="fab fab-whatsapp"
+      data-whatsapp-link
+      target="_blank"
+      rel="noopener noreferrer"
+      title="WhatsApp ile Yazın"
+      aria-label="WhatsApp ile Yazın"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      </svg>
+    </a>
+
+    <a
+      href="tel:+905327335721"
+      class="fab fab-phone"
+      data-phone-link
+      title="Hemen Arayın"
+      aria-label="Hemen Arayın"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+      </svg>
+    </a>
+
+    <button
+      type="button"
+      class="fab fab-top"
+      id="scrollTopBtn"
+      title="Yukarı Çık"
+      aria-label="Sayfa başına git"
+    >
+      ↑
+    </button>
+  </div>
+
+  <!-- Mobil Alt Hızlı Erişim Çubuğu (Telefonlarda üst üste binmeyi önler) -->
+  <nav class="mobile-bottom-bar" aria-label="Mobil Hızlı İşlemler">
+    <a href="tel:+905327335721" class="mbar-btn mbar-phone" data-phone-link>
+      <span>📞</span>
+      <small>Ara</small>
+    </a>
+    <a href="#iletisim" class="mbar-btn mbar-wa" data-whatsapp-link target="_blank" rel="noopener noreferrer">
+      <span>💬</span>
+      <small>WhatsApp</small>
+    </a>
+    <a href="https://www.instagram.com/canerkaptan06/" class="mbar-btn mbar-ig" data-instagram-link target="_blank" rel="noopener noreferrer">
+      <span>📸</span>
+      <small>Instagram</small>
+    </a>
+    <a href="#turlarimiz" class="mbar-btn mbar-tours">
+      <span>⚓</span>
+      <small>Turlar</small>
+    </a>
+  </nav>
+
+  <!-- Galeri Lightbox & Video Oynatıcı Modal -->
+  <div class="lightbox" id="mediaLightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Medya Görüntüleyici">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Kapat">✕</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Önceki Medya">‹</button>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Sonraki Medya">›</button>
+
+    <div class="lightbox-stage">
+      <div class="lightbox-media-wrap" id="lightboxMediaWrap"></div>
+      <div class="lightbox-caption">
+        <h4 id="lightboxTitle"></h4>
+        <p id="lightboxDesc"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="site-verileri.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
