@@ -1,16 +1,18 @@
 /**
  * ============================================================================
- * GÜVERCİNLİK CANER KAPTAN — KOLAY DÜZENLEME VERİ DOSYASI
+ * GÜVERCİNLİK CANER KAPTAN — SUPABASE BAĞLANTI & BAŞLANGIÇ VERİLERİ
  * ============================================================================
- * Bu dosyadaki metinleri, telefon numaralarını, Instagram hesabını, turları,
- * fotoğraf ve video listelerini ister buradan ister site altındaki "Yönetim
- * Paneli" üzerinden kolayca düzenleyebilirsiniz.
+ * Canlı sitedeki tüm içerikler Supabase üzerinden yönetilir; bu dosya ilk
+ * açılışta hızlı yükleme yedeği ve Supabase proje adresini sağlar.
  */
 
+window.SUPABASE_CONFIG = {
+  url: "https://ecwjqllswixnmdoggszy.supabase.co",
+  publishableKey: "sb_publishable_HZjzD8pbLkzMEaSFf5Nobw_zUxFbMX5",
+  bucket: "media"
+};
+
 window.SITE_VERILERI = {
-  // --------------------------------------------------------------------------
-  // 1. GENEL FİRMA, İLETİŞİM VE SOSYAL MEDYA BİLGİLERİ
-  // --------------------------------------------------------------------------
   firma: {
     ad: "Caner Kaptan",
     altAd: "Güvercinlik Balık Avı & Tekne Turları",
@@ -29,13 +31,6 @@ window.SITE_VERILERI = {
     youtubeLink: "https://www.instagram.com/canerkaptan06/"
   },
 
-  // Yönetim Paneli giriş bilgileri (Panel içindeki Ayarlar alanından güncellenebilir)
-  adminEmail: "canercosar@gmail.com",
-  adminPassword: "123456",
-
-  // --------------------------------------------------------------------------
-  // 2. AÇILIŞ SAYFASI (ANA SAYFA) METİNLERİ
-  // --------------------------------------------------------------------------
   hero: {
     rozet: "Güvercinlik Bodrum / Muğla Kalkışlı",
     baslik: "Güvercinlik'in Turkuaz Sularında Unutulmaz Balık & Tekne Turu",
@@ -50,9 +45,6 @@ window.SITE_VERILERI = {
     ]
   },
 
-  // --------------------------------------------------------------------------
-  // 3. TURLARIMIZ (Açılır detay konteynerli tur kartları)
-  // --------------------------------------------------------------------------
   turlar: [
     {
       id: "sabah-baligi",
@@ -160,9 +152,6 @@ window.SITE_VERILERI = {
     }
   ],
 
-  // --------------------------------------------------------------------------
-  // 4. MERAK EDİLENLER & TEKNİK BİLGİLENDİRME (Açılır Akordeonlar)
-  // --------------------------------------------------------------------------
   bilgiAkordeonlari: [
     {
       baslik: "Tekne donanımı ve güvenlik imkanları nelerdir?",
@@ -191,9 +180,6 @@ window.SITE_VERILERI = {
     }
   ],
 
-  // --------------------------------------------------------------------------
-  // 5. GALERİ (FOTOĞRAF & VİDEO)
-  // --------------------------------------------------------------------------
   galeri: [
     {
       id: "g-1",

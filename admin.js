@@ -1,21 +1,23 @@
 /**
  * ============================================================================
- * CANER KAPTAN CMS — BAĞIMSIZ YÖNETİM PANELİ (admin.html)
+ * CANER KAPTAN CMS — SUPABASE DESTEKLİ YÖNETİM PANELİ (admin.html)
  * ============================================================================
  */
 (function () {
   "use strict";
 
   const STORAGE_KEY = "guvercinlik_site_verileri_v1";
-  const SESSION_AUTH_KEY = "guvercinlik_cms_auth_v2";
   const DEFAULT_DATA = structuredClone(window.SITE_VERILERI || {});
+  const sbApi = window.SupabaseBaglanti;
 
   const root = document.getElementById("adminRoot");
   const qs = (sel, el = document) => el.querySelector(sel);
   const qsa = (sel, el = document) => Array.from(el.querySelectorAll(sel));
 
-  let fileHandle = null;
   let activeTab = "galeri";
+  let currentUserEmail = "";
+  let cachedData = loadLocalFallback();
+  let cachedInquiries = [];
   let toastTimer = null;
 
   function escapeHtml(str) {
@@ -42,7 +44,7 @@
     };
   }
 
-  function getData() {
+  function loadLocalFallback() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return deepMergeDefaults(DEFAULT_DATA, JSON.parse(raw));
@@ -50,68 +52,63 @@
     return structuredClone(DEFAULT_DATA);
   }
 
-  function buildSiteVerileriJsContent(dataObj) {
-    return `/**\n * Güvercinlik Caner Kaptan — Yönetim Panelinden Kaydedilmiş Site Verileri\n */\nwindow.SITE_VERILERI = ${JSON.stringify(
-      dataObj,
-      null,
-      2
-    )};\n`;
+  function getData() {
+    return structuredClone(cachedData);
   }
 
-  async function writeDirectToDisk(dataObj) {
-    if (!fileHandle) return false;
-    try {
-      const writable = await fileHandle.createWritable();
-      await writable.write(buildSiteVerileriJsContent(dataObj));
-      await writable.close();
-      return true;
-    } catch {
-      fileHandle = null;
-      return false;
+  async function refreshFromCloud() {
+    if (!sbApi) return;
+    const remote = await sbApi.fetchSiteConfig();
+    if (remote) {
+      cachedData = deepMergeDefaults(DEFAULT_DATA, remote);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedData));
+      } catch {}
     }
+    await fetchInquiries();
   }
 
-  async function commitData(nextData, successMsg = "Değişiklikler ana siteye kaydedildi ✓") {
+  async function fetchInquiries() {
+    const sb = sbApi?.getClient();
+    if (!sb) return;
+    try {
+      const { data, error } = await sb
+        .from("tur_talepleri")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (!error && Array.isArray(data)) {
+        cachedInquiries = data;
+      }
+    } catch {}
+  }
+
+  async function commitData(nextData, successMsg = "Veritabanına kaydedildi ✓") {
     const merged = deepMergeDefaults(DEFAULT_DATA, nextData);
-    let storageOk = true;
+    cachedData = merged;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-    } catch {
-      storageOk = false;
-    }
-
-    const diskOk = await writeDirectToDisk(merged);
-
-    if (diskOk && storageOk) {
-      showToast(`${successMsg} (site-verileri.js dosyasına da yazıldı ✓)`);
-    } else if (storageOk) {
-      showToast(successMsg);
-    } else if (diskOk) {
-      showToast("site-verileri.js dosyasına doğrudan yazıldı ✓");
-    } else {
-      showToast(
-        "Tarayıcı depolama alanı doldu! Büyük fotoğrafları azaltın veya 'site-verileri.js İndir' kullanın.",
-        true
-      );
-    }
-    updateKpiStrip();
-  }
-
-  function resetAllData() {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
     } catch {}
-    writeDirectToDisk(DEFAULT_DATA);
-    showToast("Tüm içerik başlangıç haline sıfırlandı ✓");
+
+    if (sbApi) {
+      const res = await sbApi.saveSiteConfig(merged);
+      if (!res.ok) {
+        showToast("Bulut kaydı başarısız: " + (res.error || "Yetki hatası"), true);
+        return false;
+      }
+    }
+    showToast(successMsg);
+    updateKpiStrip();
+    return true;
   }
 
-  function compressImageFile(file, maxWidth = 1200, quality = 0.82) {
+  function compressImageToBlob(file, maxWidth = 1400, quality = 0.84) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error("Dosya okunamadı."));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error("Görsel yüklenemedi."));
+        img.onerror = () => reject(new Error("Görsel okunamadı."));
         img.onload = () => {
           let w = img.width;
           let h = img.height;
@@ -124,7 +121,14 @@
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL("image/jpeg", quality));
+          canvas.toBlob(
+            (blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("Görsel sıkıştırılamadı."));
+            },
+            "image/jpeg",
+            quality
+          );
         };
         img.src = reader.result;
       };
@@ -132,36 +136,35 @@
     });
   }
 
-  function downloadTextFile(filename, text, mime = "application/javascript;charset=utf-8") {
-    const blob = new Blob([text], { type: mime });
+  async function uploadImageToSupabase(file, folder, maxWidth = 1400) {
+    if (!sbApi) throw new Error("Supabase bağlantısı yok.");
+    showToast("Fotoğraf buluta yükleniyor...");
+    const blob = await compressImageToBlob(file, maxWidth, 0.84);
+    return sbApi.uploadMediaBlob(blob, folder, "jpg", "image/jpeg");
+  }
+
+  async function uploadVideoToSupabase(file) {
+    if (!sbApi) throw new Error("Supabase bağlantısı yok.");
+    if (file.size > 48 * 1024 * 1024) {
+      throw new Error("Video dosyası 48 MB'dan küçük olmalıdır (büyük videolar için YouTube/Instagram linki ekleyin).");
+    }
+    showToast("Video buluta yükleniyor, lütfen bekleyin...");
+    const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return sbApi.uploadMediaBlob(file, "videolar", ext || "mp4", file.type || "video/mp4");
+  }
+
+  function downloadJsonBackup() {
+    const json = JSON.stringify(getData(), null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = filename;
+    a.download = "guvercinlik-yedek.json";
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-  }
-
-  function exportSiteVerileriJs() {
-    downloadTextFile("site-verileri.js", buildSiteVerileriJsContent(getData()));
-    showToast("site-verileri.js dosyası indirildi ✓");
-  }
-
-  function isAuthenticated() {
-    try {
-      return sessionStorage.getItem(SESSION_AUTH_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
-
-  function setAuthenticated(val) {
-    try {
-      if (val) sessionStorage.setItem(SESSION_AUTH_KEY, "1");
-      else sessionStorage.removeItem(SESSION_AUTH_KEY);
-    } catch {}
+    showToast("JSON yedek dosyası indirildi ✓");
   }
 
   function showToast(message, isError = false) {
@@ -177,7 +180,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 1. YÖNETİCİ GİRİŞ EKRANI (E-POSTA + ŞİFRE, ŞİFRE İPUCU YOK)
+  // 1. SUPABASE AUTH GİRİŞ EKRANI (ŞİFRE İPUCU YOK)
   // --------------------------------------------------------------------------
   function renderLoginScreen() {
     root.innerHTML = `
@@ -234,7 +237,7 @@
 
             <div class="login-error" id="loginError" role="alert"></div>
 
-            <button type="submit" class="login-submit">
+            <button type="submit" class="login-submit" id="loginSubmitBtn">
               Yönetim Paneline Giriş Yap →
             </button>
           </form>
@@ -252,38 +255,64 @@
       pwInput.type = pwInput.type === "password" ? "text" : "password";
     });
 
-    qs("#adminLoginForm")?.addEventListener("submit", (e) => {
+    qs("#adminLoginForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const data = getData();
-      const emailVal = (qs("#loginEmail")?.value || "").trim().toLowerCase();
+      const sb = sbApi?.getClient();
+      const err = qs("#loginError");
+      const btn = qs("#loginSubmitBtn");
+      const emailVal = (qs("#loginEmail")?.value || "").trim();
       const pwVal = (qs("#loginPassword")?.value || "").trim();
 
-      const expectedEmail = String(data.adminEmail || data.firma?.eposta || "canercosar@gmail.com")
-        .trim()
-        .toLowerCase();
-      const expectedPw = String(data.adminPassword || "123456");
+      if (!sb) {
+        if (err) {
+          err.textContent = "Veritabanı bağlantısı kurulamadı. Lütfen internet bağlantınızı kontrol edin.";
+          err.classList.add("is-visible");
+        }
+        return;
+      }
 
-      if (emailVal === expectedEmail && pwVal === expectedPw) {
-        setAuthenticated(true);
-        renderDashboardShell();
-      } else {
-        const err = qs("#loginError");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Doğrulanıyor...";
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: emailVal,
+        password: pwVal
+      });
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Yönetim Paneline Giriş Yap →";
+      }
+
+      if (error || !data?.user || data.user.app_metadata?.role !== "admin") {
+        if (data?.user && data.user.app_metadata?.role !== "admin") {
+          await sb.auth.signOut();
+        }
         if (err) {
           err.textContent = "E-posta adresi veya şifre hatalı. Lütfen kontrol edip tekrar deneyin.";
           err.classList.add("is-visible");
         }
+        return;
       }
+
+      currentUserEmail = data.user.email || emailVal;
+      await refreshFromCloud();
+      renderDashboardShell();
     });
   }
 
   // --------------------------------------------------------------------------
-  // 2. ANA DASHBOARD KABUĞU
+  // 2. DASHBOARD KABUĞU
   // --------------------------------------------------------------------------
   function renderNavButtonsHtml() {
+    const newCount = cachedInquiries.filter((i) => i.durum === "yeni").length;
     const items = [
       { id: "galeri", icon: "📸", label: "Galeri & Video" },
       { id: "turlar", icon: "⚓", label: "Turlarımız" },
-      { id: "genel", icon: "🏠", label: "Ana Sayfa & İletişim" },
+      { id: "talepler", icon: "📩", label: newCount ? `Talepler (${newCount})` : "Gelen Talepler" },
+      { id: "genel", icon: "🏠", label: "Logo, Ana Sayfa & İletişim" },
       { id: "sss", icon: "❓", label: "SSS & Yedekleme" }
     ];
     return items
@@ -305,7 +334,7 @@
     const photoCount = data.galeri.filter((g) => g.tur === "foto").length;
     const videoCount = data.galeri.filter((g) => g.tur === "video").length;
     const igHandle = "@" + (data.firma.instagramKullanici || "canerkaptan06").replace(/^@/, "");
-    const syncText = fileHandle ? "Dosyaya Bağlı ✓" : "Senkron Aktif ✓";
+    const newInq = cachedInquiries.filter((i) => i.durum === "yeni").length;
 
     kpiEl.innerHTML = `
       <div class="kpi-card tone-blue">
@@ -333,10 +362,10 @@
       </a>
 
       <div class="kpi-card tone-amber">
-        <div class="kpi-icon">⚡</div>
+        <div class="kpi-icon">☁️</div>
         <div class="kpi-meta">
-          <strong>${syncText}</strong>
-          <small>${escapeHtml(data.adminEmail || data.firma.eposta)}</small>
+          <strong>Supabase Bağlı ✓</strong>
+          <small>${newInq} yeni talep • ${escapeHtml(currentUserEmail)}</small>
         </div>
       </div>
     `;
@@ -344,29 +373,21 @@
 
   function renderDashboardShell() {
     const data = getData();
-    const adminMail = data.adminEmail || data.firma?.eposta || "canercosar@gmail.com";
-    const supportsDirect = typeof window.showOpenFilePicker === "function";
-
     root.innerHTML = `
       <div class="cms-shell">
         <aside class="cms-sidebar" aria-label="Yönetim Menüsü">
           <div class="cms-brand">
-            <div class="cms-brand-badge" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 20c2 0 3-1 4-1s2 1 4 1 3-1 4-1 2 1 4 1 3-1 4-1" />
-                <path d="M4 17l1.5-5h13L20 17" />
-                <path d="M12 3v9" />
-                <path d="M12 4l6 6h-6" />
-              </svg>
+            <div class="cms-brand-badge" aria-hidden="true" style="overflow:hidden;padding:2px;background:#fff;">
+              <img src="${escapeHtml(data.firma.logoGorsel || "assets/images/logo-caner-kaptan.jpg")}" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />
             </div>
             <div class="cms-brand-text">
               <strong>Caner Kaptan CMS</strong>
-              <small>Güvercinlik Yönetim</small>
+              <small>Bulut Yönetim Paneli</small>
             </div>
           </div>
 
           <div class="cms-nav">
-            <span class="cms-nav-label">İçerik Yönetimi</span>
+            <span class="cms-nav-label">İçerik &amp; Veritabanı</span>
             <div id="sidebarTabs">${renderNavButtonsHtml()}</div>
           </div>
 
@@ -375,7 +396,7 @@
               <span class="cms-avatar">CK</span>
               <div>
                 <strong>${escapeHtml(data.firma.ad)}</strong>
-                <small>${escapeHtml(adminMail)}</small>
+                <small>${escapeHtml(currentUserEmail)}</small>
               </div>
             </div>
             <button type="button" class="admin-btn admin-btn-ghost-dark" id="cmsLogoutBtn">
@@ -390,19 +411,14 @@
           <header class="cms-topbar">
             <div class="cms-topbar-left">
               <h2 id="cmsPageHeading">Galeri &amp; Video Yönetimi</h2>
-              <small>Yaptığınız tüm değişiklikler ana siteyle senkronize edilir</small>
+              <small>Değişiklikler doğrudan Supabase veritabanına kaydedilir ve canlı sitede anında yayınlanır</small>
             </div>
             <div class="cms-topbar-actions">
               <a href="index.html" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn-violet">
                 🌐 Ana Siteyi Gör ↗
               </a>
-              ${
-                supportsDirect
-                  ? `<button type="button" class="admin-btn admin-btn-primary" id="adminDirectWriteBtn">💾 Dosyaya Kaydet</button>`
-                  : ""
-              }
-              <button type="button" class="admin-btn admin-btn-success" id="adminExportJsBtn">
-                ⬇ site-verileri.js İndir
+              <button type="button" class="admin-btn admin-btn-success" id="adminBackupJsonBtn">
+                ⬇ Yedek İndir (JSON)
               </button>
               <button type="button" class="admin-btn admin-btn-danger" id="mobileLogoutBtn" style="display:none;">
                 Çıkış
@@ -425,29 +441,25 @@
       mobileLogout.style.display = "inline-flex";
     }
 
-    qs("#adminExportJsBtn")?.addEventListener("click", exportSiteVerileriJs);
-    qs("#adminDirectWriteBtn")?.addEventListener("click", connectAndWriteDirectFile);
+    qs("#adminBackupJsonBtn")?.addEventListener("click", downloadJsonBackup);
 
-    const doLogout = () => {
-      setAuthenticated(false);
+    const doLogout = async () => {
+      await sbApi?.getClient()?.auth.signOut();
       renderLoginScreen();
     };
     qs("#cmsLogoutBtn")?.addEventListener("click", doLogout);
     qs("#mobileLogoutBtn")?.addEventListener("click", doLogout);
 
-    function bindTabClicks() {
-      qsa("[data-cms-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeTab = btn.getAttribute("data-cms-tab") || "galeri";
-          qsa("[data-cms-tab]").forEach((b) =>
-            b.classList.toggle("is-active", b.getAttribute("data-cms-tab") === activeTab)
-          );
-          renderActiveSection();
-        });
+    qsa("[data-cms-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.getAttribute("data-cms-tab") || "galeri";
+        qsa("[data-cms-tab]").forEach((b) =>
+          b.classList.toggle("is-active", b.getAttribute("data-cms-tab") === activeTab)
+        );
+        renderActiveSection();
       });
-    }
+    });
 
-    bindTabClicks();
     updateKpiStrip();
     renderActiveSection();
   }
@@ -457,19 +469,21 @@
     const titles = {
       galeri: "Galeri & Video Yönetimi",
       turlar: "Tur Programları Yönetimi",
-      genel: "Ana Sayfa, İletişim & Hesap Ayarları",
+      talepler: "Gelen Tur & İletişim Talepleri",
+      genel: "Logo, Ana Sayfa & İletişim Ayarları",
       sss: "Sıkça Sorulan Sorular & Yedekleme"
     };
     if (heading) heading.textContent = titles[activeTab] || titles.galeri;
 
     if (activeTab === "galeri") renderGaleriTab();
     else if (activeTab === "turlar") renderTurlarTab();
+    else if (activeTab === "talepler") renderTaleplerTab();
     else if (activeTab === "genel") renderGenelTab();
     else renderSssTab();
   }
 
   // --------------------------------------------------------------------------
-  // SEKME 1: GALERİ
+  // SEKME 1: GALERİ (BULUT FOTOĞRAF & VİDEO YÜKLEME)
   // --------------------------------------------------------------------------
   function renderGaleriTab() {
     const data = getData();
@@ -478,7 +492,7 @@
     wrap.innerHTML = `
       <div class="admin-list">
         <div class="admin-notice">
-          <strong>Fotoğraf &amp; Video Yönetimi:</strong> Telefonunuzdan veya bilgisayarınızdan yeni fotoğraf seçerek mevcut kareleri değiştirebilir, üst kısımdan yeni fotoğraf, MP4/WebM, YouTube veya <strong>@canerkaptan06</strong> Instagram videosu ekleyebilirsiniz.
+          <strong>Bulut Medya Yükleme:</strong> Telefondan veya bilgisayardan seçtiğiniz tüm fotoğraf ve videolar doğrudan Supabase Storage alanına yüklenir ve canlı sitede herkes tarafından anında görüntülenir.
         </div>
 
         <div class="admin-card">
@@ -490,7 +504,7 @@
               <label for="newMediaType">Medya Türü</label>
               <select id="newMediaType" class="admin-select">
                 <option value="foto">Fotoğraf</option>
-                <option value="video-yerel">Video Dosyası (.mp4 / .webm yolu)</option>
+                <option value="video-yerel">Video Yükle / Dosya (.mp4 / .webm)</option>
                 <option value="video-youtube">YouTube Videosu</option>
                 <option value="video-instagram">Instagram Videosu (@canerkaptan06)</option>
               </select>
@@ -504,14 +518,21 @@
               <input id="newMediaTitle" type="text" class="admin-input" placeholder="Örn: Sabah Suyu Çipura Avı" required />
             </div>
             <div class="admin-field full">
-              <label for="newMediaSrc">Görsel / Video Linki veya Dosya Yolu</label>
-              <input id="newMediaSrc" type="text" class="admin-input" placeholder="Fotoğraf seçin ya da link/dosya yolu yazın" />
+              <label for="newMediaSrc">Görsel / Video Linki</label>
+              <input id="newMediaSrc" type="text" class="admin-input" placeholder="Dosya seçin veya link yazın" />
             </div>
-            <div class="admin-field">
+            <div class="admin-field" id="newMediaFileWrap">
               <label>Cihazdan Fotoğraf Yükle</label>
               <label class="admin-file-label">
                 <span>📷 Telefondan / PC'den Fotoğraf Seç</span>
                 <input type="file" id="newMediaFile" accept="image/*" />
+              </label>
+            </div>
+            <div class="admin-field" id="newVideoFileWrap" style="display:none;">
+              <label>Veya Cihazdan Video Yükle (Max 48 MB)</label>
+              <label class="admin-file-label">
+                <span>🎬 Video Dosyası Seç (.mp4 / .webm)</span>
+                <input type="file" id="newVideoFile" accept="video/mp4,video/webm,video/quicktime" />
               </label>
             </div>
             <div class="admin-field" id="newMediaCoverWrap" style="display:none;">
@@ -527,7 +548,7 @@
               <input id="newMediaDesc" type="text" class="admin-input" placeholder="Fotoğraf veya video altında görünecek kısa bilgi" />
             </div>
             <div class="admin-field full" style="flex-direction:row;justify-content:flex-end;">
-              <button type="submit" class="admin-btn admin-btn-primary">Galeriye Ekle</button>
+              <button type="submit" class="admin-btn admin-btn-primary">Galeriye Ekle ve Yayınla</button>
             </div>
           </form>
         </div>
@@ -563,7 +584,7 @@
                       <input type="text" class="admin-input" data-gal-field="kategori" value="${escapeHtml(item.kategori)}" />
                     </div>
                     <div class="admin-field full">
-                      <label>${isVid ? "Video Kaynağı (Dosya yolu / YouTube / Instagram linki)" : "Fotoğraf Yolu / Verisi"}</label>
+                      <label>${isVid ? "Video Kaynağı" : "Fotoğraf Linki"}</label>
                       <input type="text" class="admin-input" data-gal-field="src" value="${escapeHtml(item.src)}" />
                     </div>
                     <div class="admin-field full">
@@ -590,32 +611,49 @@
 
     const typeSelect = qs("#newMediaType");
     const coverWrap = qs("#newMediaCoverWrap");
+    const videoFileWrap = qs("#newVideoFileWrap");
+    const photoFileWrap = qs("#newMediaFileWrap");
     const srcInput = qs("#newMediaSrc");
+
     typeSelect?.addEventListener("change", () => {
       const val = typeSelect.value;
       const isVid = val.startsWith("video");
       if (coverWrap) coverWrap.style.display = isVid ? "flex" : "none";
+      if (videoFileWrap) videoFileWrap.style.display = val === "video-yerel" ? "flex" : "none";
+      if (photoFileWrap) photoFileWrap.style.display = val === "foto" ? "flex" : "none";
+
       if (val === "video-instagram" && srcInput) {
-        srcInput.placeholder = "https://www.instagram.com/reel/... veya /canerkaptan06/";
+        srcInput.placeholder = "https://www.instagram.com/reel/...";
       } else if (val === "video-youtube" && srcInput) {
         srcInput.placeholder = "https://www.youtube.com/watch?v=...";
       } else if (val === "video-yerel" && srcInput) {
-        srcInput.placeholder = "assets/videos/yeni-video.mp4";
+        srcInput.placeholder = "Video dosyası seçin veya .mp4 linki girin";
       } else if (srcInput) {
-        srcInput.placeholder = "Fotoğraf seçin ya da assets/images/... yazın";
+        srcInput.placeholder = "Fotoğraf seçin veya görsel linki yazın";
       }
     });
 
-    let pendingCompressedSrc = "";
     qs("#newMediaFile")?.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        pendingCompressedSrc = await compressImageFile(file);
-        if (srcInput) srcInput.value = "(Cihazdan seçilen fotoğraf hazır)";
-        showToast("Fotoğraf yüklendi, 'Galeriye Ekle' butonuna basın.");
+        const publicUrl = await uploadImageToSupabase(file, "galeri", 1400);
+        if (srcInput) srcInput.value = publicUrl;
+        showToast("Fotoğraf buluta yüklendi! 'Galeriye Ekle' butonuna basın.");
       } catch (err) {
-        showToast(err.message, true);
+        showToast(err.message || "Fotoğraf yüklenemedi.", true);
+      }
+    });
+
+    qs("#newVideoFile")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const publicUrl = await uploadVideoToSupabase(file);
+        if (srcInput) srcInput.value = publicUrl;
+        showToast("Video buluta yüklendi! 'Galeriye Ekle' butonuna basın.");
+      } catch (err) {
+        showToast(err.message || "Video yüklenemedi.", true);
       }
     });
 
@@ -628,10 +666,10 @@
       const desc = qs("#newMediaDesc")?.value.trim() || "";
       const dur = qs("#newMediaDur")?.value.trim() || "";
       const cover = qs("#newMediaCover")?.value.trim() || "assets/images/hero-guvercinlik.jpg";
-      const src = pendingCompressedSrc || (srcInput?.value.trim() || "");
+      const src = srcInput?.value.trim() || "";
 
-      if (!src || src === "(Cihazdan seçilen fotoğraf hazır)") {
-        showToast("Lütfen bir fotoğraf seçin veya geçerli bir link girin.", true);
+      if (!src) {
+        showToast("Lütfen önce bir dosya yükleyin veya geçerli bir link girin.", true);
         return;
       }
 
@@ -651,8 +689,8 @@
             };
 
       current.galeri.unshift(newItem);
-      await commitData(current, "Yeni medya galeriye eklendi ✓");
-      renderGaleriTab();
+      const ok = await commitData(current, "Yeni medya yayınlandı ✓");
+      if (ok) renderGaleriTab();
     });
 
     qsa("[data-gal-upload]", wrap).forEach((input) => {
@@ -661,18 +699,18 @@
         const idx = Number(input.getAttribute("data-gal-upload"));
         if (!file) return;
         try {
-          const dataUrl = await compressImageFile(file);
+          const publicUrl = await uploadImageToSupabase(file, "galeri", 1400);
           const current = getData();
           if (!current.galeri[idx]) return;
           if (current.galeri[idx].tur === "video") {
-            current.galeri[idx].kapak = dataUrl;
+            current.galeri[idx].kapak = publicUrl;
           } else {
-            current.galeri[idx].src = dataUrl;
+            current.galeri[idx].src = publicUrl;
           }
-          await commitData(current, "Fotoğraf güncellendi ✓");
+          await commitData(current, "Yeni fotoğraf buluta yüklendi ve yayınlandı ✓");
           renderGaleriTab();
         } catch (err) {
-          showToast(err.message, true);
+          showToast(err.message || "Yükleme hatası.", true);
         }
       });
     });
@@ -774,7 +812,7 @@
                   <input type="text" class="admin-input" data-t-field="kapasite" value="${escapeHtml(tur.kapasite)}" />
                 </div>
                 <div class="admin-field">
-                  <label>Görsel Yolu</label>
+                  <label>Görsel Linki</label>
                   <input type="text" class="admin-input" data-t-field="gorsel" value="${escapeHtml(tur.gorsel)}" />
                 </div>
                 <div class="admin-field full">
@@ -842,15 +880,15 @@
         const idx = Number(input.getAttribute("data-tour-upload"));
         if (!file) return;
         try {
-          const dataUrl = await compressImageFile(file);
+          const publicUrl = await uploadImageToSupabase(file, "turlar", 1400);
           const current = getData();
           if (current.turlar[idx]) {
-            current.turlar[idx].gorsel = dataUrl;
+            current.turlar[idx].gorsel = publicUrl;
             await commitData(current, "Tur fotoğrafı güncellendi ✓");
             renderTurlarTab();
           }
         } catch (err) {
-          showToast(err.message, true);
+          showToast(err.message || "Fotoğraf yüklenemedi.", true);
         }
       });
     });
@@ -900,7 +938,105 @@
   }
 
   // --------------------------------------------------------------------------
-  // SEKME 3: ANA SAYFA, İLETİŞİM & YÖNETİCİ HESAP AYARLARI
+  // SEKME 3: GELEN TALEPLER (TUR & İLETİŞİM FORMU KAYITLARI)
+  // --------------------------------------------------------------------------
+  async function renderTaleplerTab() {
+    await fetchInquiries();
+    const wrap = qs("#adminWorkspace");
+    const waBase = getData().firma.whatsappNumara || "905327335721";
+
+    wrap.innerHTML = `
+      <div class="admin-list">
+        <div class="admin-card">
+          <div class="admin-card-head" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">
+            <div>
+              <h3>📩 Gelen Tur &amp; Bilgi Talepleri (${cachedInquiries.length})</h3>
+              <small style="color:var(--ink-soft);">Ziyaretçilerin iletişim formundan gönderdiği tüm kayıtlar burada listelenir.</small>
+            </div>
+            <button type="button" class="admin-btn admin-btn-primary" id="refreshInqBtn">↻ Yenile</button>
+          </div>
+        </div>
+
+        ${
+          cachedInquiries.length === 0
+            ? `<div class="admin-card"><p style="margin:0;color:var(--ink-soft);">Henüz form üzerinden gönderilmiş talep bulunmuyor.</p></div>`
+            : cachedInquiries
+                .map((inq) => {
+                  const dateLabel = new Date(inq.created_at).toLocaleString("tr-TR");
+                  const isDone = inq.durum !== "yeni";
+                  const replyWa = `https://wa.me/${waBase}?text=${encodeURIComponent(
+                    `Merhaba ${inq.ad_soyad}, ${inq.tur_adi || "Güvercinlik tekne turu"} talebiniz için dönüş yapıyorum.`
+                  )}`;
+                  return `
+                  <div class="inquiry-card" data-inq-id="${escapeHtml(inq.id)}">
+                    <div class="inquiry-top">
+                      <div>
+                        <strong style="font-size:1.05rem;">${escapeHtml(inq.ad_soyad)}</strong>
+                        <small style="display:block;color:var(--ink-soft);">${escapeHtml(dateLabel)}</small>
+                      </div>
+                      <span class="inquiry-status ${isDone ? "is-done" : ""}">
+                        ${isDone ? "İncelendi ✓" : "Yeni Talep"}
+                      </span>
+                    </div>
+                    <div class="inquiry-meta">
+                      <span class="inquiry-chip">📞 ${escapeHtml(inq.telefon)}</span>
+                      <span class="inquiry-chip">⚓ ${escapeHtml(inq.tur_adi || "-")}</span>
+                      <span class="inquiry-chip">📅 ${escapeHtml(inq.tarih || "Belirtilmedi")}</span>
+                      <span class="inquiry-chip">👥 ${escapeHtml(inq.kisi_sayisi || 1)} Kişi</span>
+                      <span class="inquiry-chip">🎣 ${escapeHtml(inq.olta_yem || "-")}</span>
+                    </div>
+                    ${
+                      inq.mesaj
+                        ? `<p style="margin:0;font-size:0.92rem;color:var(--ink);">${escapeHtml(inq.mesaj)}</p>`
+                        : ""
+                    }
+                    <div class="admin-item-actions" style="margin-top:0.2rem;">
+                      <a href="tel:${escapeHtml(inq.telefon)}" class="admin-btn admin-btn-primary">📞 Ara</a>
+                      <a href="${escapeHtml(replyWa)}" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn-success">💬 WhatsApp</a>
+                      ${
+                        !isDone
+                          ? `<button type="button" class="admin-btn" data-inq-done="${escapeHtml(inq.id)}">✓ İncelendi</button>`
+                          : ""
+                      }
+                      <button type="button" class="admin-btn admin-btn-danger" data-inq-del="${escapeHtml(inq.id)}">Sil</button>
+                    </div>
+                  </div>
+                `;
+                })
+                .join("")
+        }
+      </div>
+    `;
+
+    qs("#refreshInqBtn")?.addEventListener("click", renderTaleplerTab);
+
+    qsa("[data-inq-done]", wrap).forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-inq-done");
+        const sb = sbApi?.getClient();
+        if (!sb || !id) return;
+        await sb.from("tur_talepleri").update({ durum: "incelendi" }).eq("id", id);
+        showToast("Talep incelendi olarak işaretlendi ✓");
+        await renderTaleplerTab();
+        updateKpiStrip();
+      });
+    });
+
+    qsa("[data-inq-del]", wrap).forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-inq-del");
+        const sb = sbApi?.getClient();
+        if (!sb || !id) return;
+        await sb.from("tur_talepleri").delete().eq("id", id);
+        showToast("Talep silindi ✓");
+        await renderTaleplerTab();
+        updateKpiStrip();
+      });
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // SEKME 4: LOGO, ANA SAYFA, İLETİŞİM & ŞİFRE GÜNCELLEME
   // --------------------------------------------------------------------------
   function renderGenelTab() {
     const data = getData();
@@ -925,7 +1061,7 @@
             </div>
             <div class="admin-grid">
               <div class="admin-field full">
-                <label>Logo Görseli Yolu / Linki</label>
+                <label>Logo Görseli Linki</label>
                 <input type="text" class="admin-input" id="fLogoImg" value="${escapeHtml(firma.logoGorsel || "assets/images/logo-caner-kaptan.jpg")}" />
               </div>
             </div>
@@ -949,7 +1085,7 @@
             </div>
             <div class="admin-grid">
               <div class="admin-field full">
-                <label>Kapak Görseli Yolu</label>
+                <label>Kapak Görseli Linki</label>
                 <input type="text" class="admin-input" id="fHeroImg" value="${escapeHtml(hero.gorsel)}" />
               </div>
               <div class="admin-field full">
@@ -1014,16 +1150,16 @@
 
         <div class="admin-card">
           <div class="admin-card-head">
-            <h3>🔐 Yönetici Hesap Bilgileri</h3>
+            <h3>🔐 Yönetici Şifresini Güncelle</h3>
           </div>
           <div class="admin-grid">
             <div class="admin-field">
-              <label>Yönetici Giriş E-Postası</label>
-              <input type="email" class="admin-input" id="fAdminEmail" value="${escapeHtml(data.adminEmail || firma.eposta)}" />
+              <label>Aktif Yönetici Hesabı</label>
+              <input type="email" class="admin-input" value="${escapeHtml(currentUserEmail)}" disabled />
             </div>
             <div class="admin-field">
-              <label>Yönetici Giriş Şifresi</label>
-              <input type="password" class="admin-input" id="fAdminPassword" value="${escapeHtml(data.adminPassword || "")}" placeholder="Yeni şifre belirleyin" />
+              <label>Yeni Şifre (Değiştirmek istemiyorsanız boş bırakın)</label>
+              <input type="password" class="admin-input" id="fNewPassword" placeholder="En az 6 karakter" />
             </div>
           </div>
           <div style="margin-top:1.15rem;display:flex;justify-content:flex-end;">
@@ -1039,16 +1175,16 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImageFile(file, 512, 0.88);
+        const publicUrl = await uploadImageToSupabase(file, "logo", 512);
         const current = getData();
-        current.firma.logoGorsel = dataUrl;
-        await commitData(current, "Site logosu güncellendi ✓");
+        current.firma.logoGorsel = publicUrl;
+        await commitData(current, "Site logosu buluta yüklendi ve yayınlandı ✓");
         const imgInput = qs("#fLogoImg");
         const thumb = qs("#logoAdminThumb");
-        if (imgInput) imgInput.value = dataUrl;
-        if (thumb) thumb.src = dataUrl;
+        if (imgInput) imgInput.value = publicUrl;
+        if (thumb) thumb.src = publicUrl;
       } catch (err) {
-        showToast(err.message, true);
+        showToast(err.message || "Logo yüklenemedi.", true);
       }
     });
 
@@ -1056,16 +1192,16 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImageFile(file, 1600, 0.84);
+        const publicUrl = await uploadImageToSupabase(file, "hero", 1600);
         const current = getData();
-        current.hero.gorsel = dataUrl;
-        await commitData(current, "Ana sayfa kapak fotoğrafı güncellendi ✓");
+        current.hero.gorsel = publicUrl;
+        await commitData(current, "Kapak fotoğrafı buluta yüklendi ve yayınlandı ✓");
         const imgInput = qs("#fHeroImg");
         const thumb = qs("#heroAdminThumb");
-        if (imgInput) imgInput.value = dataUrl;
-        if (thumb) thumb.src = dataUrl;
+        if (imgInput) imgInput.value = publicUrl;
+        if (thumb) thumb.src = publicUrl;
       } catch (err) {
-        showToast(err.message, true);
+        showToast(err.message || "Kapak fotoğrafı yüklenemedi.", true);
       }
     });
 
@@ -1098,16 +1234,28 @@
       current.firma.logoEtiketi = current.firma.adres;
       current.firma.calismaSaatleri = qs("#fSaatler")?.value.trim() || current.firma.calismaSaatleri;
 
-      current.adminEmail = qs("#fAdminEmail")?.value.trim() || current.adminEmail;
-      const newPw = qs("#fAdminPassword")?.value.trim();
-      if (newPw) current.adminPassword = newPw;
+      const newPw = qs("#fNewPassword")?.value.trim();
+      if (newPw) {
+        if (newPw.length < 6) {
+          showToast("Yeni şifre en az 6 karakter olmalıdır.", true);
+          return;
+        }
+        const sb = sbApi?.getClient();
+        const { error: pwErr } = await sb.auth.updateUser({ password: newPw });
+        if (pwErr) {
+          showToast("Şifre güncellenemedi: " + pwErr.message, true);
+          return;
+        }
+      }
 
-      await commitData(current, "Genel bilgiler ve yönetici ayarları kaydedildi ✓");
+      await commitData(current, newPw ? "Bilgiler ve yeni şifre kaydedildi ✓" : "Genel bilgiler kaydedildi ✓");
+      const pwEl = qs("#fNewPassword");
+      if (pwEl) pwEl.value = "";
     });
   }
 
   // --------------------------------------------------------------------------
-  // SEKME 4: SSS & YEDEKLEME
+  // SEKME 5: SSS & YEDEKLEME
   // --------------------------------------------------------------------------
   function renderSssTab() {
     const data = getData();
@@ -1117,20 +1265,13 @@
       <div class="admin-list">
         <div class="admin-card">
           <div class="admin-card-head">
-            <h3>💾 Yayınlama, Doğrudan Dosyaya Yazma &amp; Yedekleme</h3>
+            <h3>💾 Veritabanı Yedekleme</h3>
           </div>
           <p style="margin:0 0 1rem;font-size:0.9rem;color:var(--ink-soft);">
-            Bilgisayarınızda çalışıyorsanız <strong>"Dosyaya Kaydet"</strong> ile klasördeki <code>site-verileri.js</code> dosyasını bir kez seçip tüm değişiklikleri doğrudan diske yazabilirsiniz.
-            Telefon veya farklı cihazdan kullanıyorsanız <strong>"site-verileri.js İndir"</strong> ile yeni dosyayı indirip mevcut dosyanın üzerine kaydedebilirsiniz.
+            Verileriniz doğrudan Supabase bulut veritabanında saklanır. Dilerseniz buradan JSON yedeği alabilir veya yedeği geri yükleyebilirsiniz.
           </p>
           <div class="admin-item-actions" style="margin-top:0;">
-            ${
-              typeof window.showOpenFilePicker === "function"
-                ? `<button type="button" class="admin-btn admin-btn-primary" id="tabDirectWriteBtn">💾 site-verileri.js Dosyasına Bağlan &amp; Kaydet</button>`
-                : ""
-            }
-            <button type="button" class="admin-btn admin-btn-success" id="tabExportJsBtn">⬇ site-verileri.js İndir</button>
-            <button type="button" class="admin-btn" id="tabExportJsonBtn">📄 JSON Yedek İndir</button>
+            <button type="button" class="admin-btn admin-btn-success" id="tabExportJsonBtn">📄 JSON Yedek İndir</button>
             <label class="admin-file-label" style="padding:0.56rem 1.05rem;">
               <span>📂 JSON Yedek Yükle</span>
               <input type="file" accept=".json,application/json" id="tabImportJsonInput" />
@@ -1170,13 +1311,7 @@
       </div>
     `;
 
-    qs("#tabDirectWriteBtn")?.addEventListener("click", connectAndWriteDirectFile);
-    qs("#tabExportJsBtn")?.addEventListener("click", exportSiteVerileriJs);
-    qs("#tabExportJsonBtn")?.addEventListener("click", () => {
-      const json = JSON.stringify(getData(), null, 2);
-      downloadTextFile("guvercinlik-yedek.json", json, "application/json;charset=utf-8");
-      showToast("JSON yedek dosyası indirildi ✓");
-    });
+    qs("#tabExportJsonBtn")?.addEventListener("click", downloadJsonBackup);
 
     qs("#tabImportJsonInput")?.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -1185,7 +1320,7 @@
       reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          await commitData(parsed, "Yedek başarıyla yüklendi ✓");
+          await commitData(parsed, "Yedek veritabanına yüklendi ✓");
           renderSssTab();
         } catch {
           showToast("Geçersiz JSON yedek dosyası.", true);
@@ -1194,9 +1329,8 @@
       reader.readAsText(file);
     });
 
-    qs("#tabResetBtn")?.addEventListener("click", () => {
-      resetAllData();
-      updateKpiStrip();
+    qs("#tabResetBtn")?.addEventListener("click", async () => {
+      await commitData(DEFAULT_DATA, "Başlangıç verileri veritabanına geri yüklendi ✓");
       renderSssTab();
     });
 
@@ -1234,42 +1368,21 @@
     });
   }
 
-  async function connectAndWriteDirectFile() {
-    if (typeof window.showOpenFilePicker !== "function") {
-      exportSiteVerileriJs();
-      return;
+  // Başlangıç oturum kontrolü
+  (async function init() {
+    const sb = sbApi?.getClient();
+    if (sb) {
+      try {
+        const { data } = await sb.auth.getSession();
+        const user = data?.session?.user;
+        if (user && user.app_metadata?.role === "admin") {
+          currentUserEmail = user.email || "";
+          await refreshFromCloud();
+          renderDashboardShell();
+          return;
+        }
+      } catch {}
     }
-    try {
-      if (!fileHandle) {
-        const [picked] = await window.showOpenFilePicker({
-          multiple: false,
-          types: [
-            {
-              description: "JavaScript Veri Dosyası (site-verileri.js)",
-              accept: { "application/javascript": [".js"] }
-            }
-          ]
-        });
-        fileHandle = picked;
-      }
-      const ok = await writeDirectToDisk(getData());
-      if (ok) {
-        updateKpiStrip();
-        showToast("site-verileri.js dosyasına doğrudan kaydedildi ✓");
-      } else {
-        showToast("Dosyaya yazma izni alınamadı, lütfen site-verileri.js dosyasını seçin.", true);
-      }
-    } catch (err) {
-      if (err && err.name !== "AbortError") {
-        showToast("Dosya seçimi tamamlanamadı.", true);
-      }
-    }
-  }
-
-  // Başlat
-  if (isAuthenticated()) {
-    renderDashboardShell();
-  } else {
     renderLoginScreen();
-  }
+  })();
 })();

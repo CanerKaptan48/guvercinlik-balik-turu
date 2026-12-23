@@ -673,18 +673,39 @@
       )}`;
     }
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = readValues();
       if (!v.name || !v.phone) return;
 
+      const submitBtn = qs('button[type="submit"]', form);
+      if (submitBtn) submitBtn.disabled = true;
+
+      let dbSaved = false;
+      if (window.SupabaseBaglanti) {
+        const res = await window.SupabaseBaglanti.submitInquiry({
+          ad_soyad: v.name,
+          telefon: v.phone,
+          tur_adi: v.tour,
+          tarih: v.date,
+          kisi_sayisi: Number(v.count) || 1,
+          olta_yem: v.gear,
+          mesaj: v.message
+        });
+        dbSaved = Boolean(res && res.ok);
+      }
+
+      if (submitBtn) submitBtn.disabled = false;
+
       const waUrl = buildWhatsappUrl(v);
       if (feedback) {
         feedback.innerHTML = `
-          <strong>Ön bilgi talebiniz hazırlandı!</strong><br />
+          <strong>${dbSaved ? "Talebiniz veritabanına kaydedildi ✓" : "Ön bilgi talebiniz hazırlandı!"}</strong><br />
           Sayın <strong>${escapeHtml(v.name)}</strong>, <em>${escapeHtml(v.tour)}</em> için
-          (${escapeHtml(v.count)} kişi, Tarih: ${escapeHtml(v.date)}) özetiniz oluşturuldu.
-          Dilerseniz hemen <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">WhatsApp üzerinden tek tıkla iletebilirsiniz ↗</a>
+          (${escapeHtml(v.count)} kişi, Tarih: ${escapeHtml(v.date)}) bilginiz ${
+          dbSaved ? "Caner Kaptan yönetim paneline iletildi" : "oluşturuldu"
+        }.
+          Dilerseniz hemen <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">WhatsApp üzerinden de gönderebilirsiniz ↗</a>
         `;
         feedback.classList.add("is-visible");
       }
@@ -713,6 +734,18 @@
     }
   });
 
+  async function syncFromSupabase() {
+    if (!window.SupabaseBaglanti) return;
+    const remoteData = await window.SupabaseBaglanti.fetchSiteConfig();
+    if (remoteData) {
+      veri = deepMergeDefaults(DEFAULT_DATA, remoteData);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(veri));
+      } catch {}
+      refreshAllSections();
+    }
+  }
+
   // Başlat
   refreshAllSections();
   setupGuideTabs();
@@ -721,4 +754,5 @@
   setupScrollBehaviors();
   setupMobileDrawer();
   setupContactForm();
+  syncFromSupabase();
 })();
